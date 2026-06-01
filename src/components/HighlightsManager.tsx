@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import type { Highlight } from '../types';
+import type { Highlight, Book } from '../types';
 import { Search, Copy, Check, FileDown, BookOpen } from 'lucide-react';
 
 interface HighlightsManagerProps {
   highlights: Highlight[];
-  books: any[];
+  books: Book[];
 }
 
 export const HighlightsManager: React.FC<HighlightsManagerProps> = ({ highlights, books }) => {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Book, Session } from '../types';
-import { Search, Plus, Trash2, Calendar, Clock, Star, ChevronRight } from 'lucide-react';
+import { Search, Plus, Trash2, Calendar, Clock, Star, ChevronRight, X } from 'lucide-react';
 
 interface BookListProps {
   books: Book[];
@@ -282,7 +282,7 @@ export const BookList: React.FC<BookListProps> = ({
           <div className="modal-content card" onClick={e => e.stopPropagation()} style={{ maxWidth: '650px' }}>
             <div className="modal-header">
               <h2>Kitap Detayları</h2>
-              <button className="close-btn" onClick={() => setSelectedBook(null)}>Cancel</button>
+              <button className="close-btn" aria-label="Kapat" onClick={() => setSelectedBook(null)}><X size={20} /></button>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '20px' }}>

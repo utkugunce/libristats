@@ -24,7 +24,6 @@ export const DataImporter: React.FC<DataImporterProps> = ({
   onImportBackup,
   onExportBackup,
   currentSource,
-  lastSynced: _lastSynced,
 }) => {
   const koboInputRef = useRef<HTMLInputElement>(null);
   const xteinkInputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +53,7 @@ export const DataImporter: React.FC<DataImporterProps> = ({
       });
       
       setSuccess(`Başarılı! Kobo veritabanından ${parsed.books.length} kitap ve ${parsed.highlights.length} alıntı yüklendi.`);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setError('Kobo veritabanı okunamadı. Doğru KoboReader.sqlite dosyasını seçtiğinizden emin olun.');
     } finally {
@@ -79,7 +78,7 @@ export const DataImporter: React.FC<DataImporterProps> = ({
         source: 'xteink',
       });
       setSuccess(`Başarılı! Xteink cihazınızdan ${parsed.books.length} kitap ve okuma istatistiği yüklendi.`);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setError('ZIP arşivi okunamadı. Lütfen .crosspoint klasörünü sıkıştırıp (ZIP) yüklediğinizden emin olun.');
     } finally {
@@ -104,7 +103,7 @@ export const DataImporter: React.FC<DataImporterProps> = ({
       } else {
         throw new Error('Geçersiz yedek dosyası yapısı.');
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       setError('Yedek dosyası yüklenirken hata oluştu. Lütfen geçerli bir LibriStats JSON dosyası yükleyin.');
     } finally {
@@ -121,7 +120,7 @@ export const DataImporter: React.FC<DataImporterProps> = ({
             type="file"
             ref={koboInputRef}
             className="dropzone-file-input"
-            accept=".sqlite,sqlite3"
+            accept=".sqlite,.sqlite3"
             onChange={handleKoboFileChange}
             disabled={loading !== null}
           />

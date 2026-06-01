@@ -1,13 +1,28 @@
 import type { Book, Highlight, Session } from '../types';
 
+// Minimal typings for the subset of sql.js we actually use
+type SqlValue = string | number | Uint8Array | null;
+interface SqlJsResult {
+  columns: string[];
+  values: SqlValue[][];
+}
+interface SqlJsDatabase {
+  exec: (sql: string) => SqlJsResult[];
+  close: () => void;
+}
+interface SqlJsStatic {
+  Database: new (data: Uint8Array) => SqlJsDatabase;
+}
+type InitSqlJs = (config?: { locateFile?: (file: string) => string }) => Promise<SqlJsStatic>;
+
 declare global {
   interface Window {
-    initSqlJs?: any;
+    initSqlJs?: InitSqlJs;
   }
 }
 
 // Dynamically load sql.js from CDN to avoid bundle size issues and Vite WebAssembly configuration headaches
-const loadSqlJsScript = (): Promise<any> => {
+const loadSqlJsScript = (): Promise<InitSqlJs> => {
   return new Promise((resolve, reject) => {
     if (window.initSqlJs) {
       resolve(window.initSqlJs);
@@ -76,7 +91,11 @@ export const parseKoboDatabase = async (arrayBuffer: ArrayBuffer): Promise<{
       // Kobo stores time spent in seconds in 'TimeSpentReading'
       const idxTimeSpent = colMap('TimeSpentReading');
 
-      values.forEach((row: any) => {
+      // Page count column varies by Kobo schema version (often absent for reflowable epubs)
+      let idxNumPages = colMap('___NumPages');
+      if (idxNumPages === -1) idxNumPages = colMap('NumPages');
+
+      values.forEach((row) => {
         const id = row[idxId] as string;
         const title = row[idxTitle] as string;
         const author = (row[idxAuthor] || 'Bilinmeyen Yazar') as string;
@@ -97,6 +116,13 @@ export const parseKoboDatabase = async (arrayBuffer: ArrayBuffer): Promise<{
           timeSpentSeconds = row[idxTimeSpent] as number;
         }
         const totalTimeRead = Math.round(timeSpentSeconds / 60); // minutes
+
+        // Use the real page count when the schema exposes it; otherwise fall back to a default
+        let totalPage = 300;
+        if (idxNumPages !== -1 && row[idxNumPages] !== null) {
+          const np = Number(row[idxNumPages]);
+          if (np > 0) totalPage = np;
+        }
 
         let status: 'reading' | 'completed' | 'wishlist' | 'onhold' = 'wishlist';
         if (readStatus === 1) status = 'reading';
@@ -133,8 +159,8 @@ export const parseKoboDatabase = async (arrayBuffer: ArrayBuffer): Promise<{
           title,
           author,
           format: 'kobo',
-          totalPage: 300, // Default fallback if page count is not parsed
-          currentPage: Math.round((percent / 100) * 300),
+          totalPage,
+          currentPage: Math.round((percent / 100) * totalPage),
           percent,
           status,
           dateAdded: new Date().toISOString(),
@@ -173,7 +199,7 @@ export const parseKoboDatabase = async (arrayBuffer: ArrayBuffer): Promise<{
       const idxDateCreated = colMap('DateCreated');
       const idxChapterProgress = colMap('ChapterProgress');
 
-      values.forEach((row: any) => {
+      values.forEach((row) => {
         const id = row[idxId] as string;
         // Associate by VolumeID (file name) or ContentID
         const volumeId = row[idxVolumeId] as string || '';

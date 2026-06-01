@@ -31,9 +31,13 @@ interface DashboardProps {
 
 export const Dashboard: React.FC<DashboardProps> = ({ books, sessions, goal }) => {
   // 1. Calculate General KPI Totals
+  const currentYear = new Date().getFullYear();
   const totalBooks = books.length;
-  const completedBooks = books.filter(b => b.status === 'completed').length;
   const readingBooks = books.filter(b => b.status === 'reading').length;
+  // Annual goal should only count books finished in the current year
+  const completedThisYear = books.filter(
+    b => b.status === 'completed' && b.dateCompleted && new Date(b.dateCompleted).getFullYear() === currentYear,
+  ).length;
   
   const totalTimeReadMins = sessions.reduce((acc, s) => acc + s.duration, 0);
   const totalHours = Math.floor(totalTimeReadMins / 60);
@@ -46,38 +50,29 @@ export const Dashboard: React.FC<DashboardProps> = ({ books, sessions, goal }) =
   const averageSpeed = totalTimeReadMins > 0 ? (totalPagesRead / totalTimeReadMins).toFixed(1) : '0';
 
   // 2. Calculate Streaks
-  // Find all unique dates with reading sessions in sorted order (most recent last)
-  const readingDates = Array.from(new Set(sessions.map(s => s.date))).sort();
-  
+  // Use UTC date strings to stay consistent with how sessions store their `date` (toISOString)
+  const toDateStr = (d: Date) => d.toISOString().split('T')[0];
+  const readingDates = new Set(sessions.map(s => s.date));
+
   const calculateStreak = (): number => {
-    if (readingDates.length === 0) return 0;
-    
+    if (readingDates.size === 0) return 0;
+
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setUTCDate(today.getUTCDate() - 1);
+
+    // Streak only counts if the user read today or yesterday
+    const hasReadToday = readingDates.has(toDateStr(today));
+    if (!hasReadToday && !readingDates.has(toDateStr(yesterday))) return 0;
+
+    // Count consecutive days backwards from the most recent active day
+    const cursor = hasReadToday ? today : yesterday;
     let streak = 0;
-    const todayStr = new Date().toISOString().split('T')[0];
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-    
-    // Check if user read today or yesterday, otherwise streak is 0
-    const hasReadToday = readingDates.includes(todayStr);
-    const hasReadYesterday = readingDates.includes(yesterdayStr);
-    
-    if (!hasReadToday && !hasReadYesterday) return 0;
-    
-    // Count streak backwards
-    let checkDate = hasReadToday ? new Date() : yesterday;
-    
-    while (true) {
-      const checkDateStr = checkDate.toISOString().split('T')[0];
-      if (readingDates.includes(checkDateStr)) {
-        streak++;
-        // Go back 1 day
-        checkDate.setDate(checkDate.getDate() - 1);
-      } else {
-        break;
-      }
+    while (readingDates.has(toDateStr(cursor))) {
+      streak++;
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
     }
-    
+
     return streak;
   };
 
@@ -151,6 +146,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ books, sessions, goal }) =
 
     sessions.forEach(s => {
       const date = new Date(s.timestamp || s.date);
+      // Only aggregate the current year so months from different years don't get mixed
+      if (date.getFullYear() !== currentYear) return;
       const monthIdx = date.getMonth();
       monthlyMinutes[monthIdx] += s.duration;
     });
@@ -159,7 +156,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ books, sessions, goal }) =
       labels: months,
       datasets: [
         {
-          label: 'Okuma Süresi (Dakika)',
+          label: `Okuma Süresi (Dakika) - ${currentYear}`,
           data: monthlyMinutes,
           backgroundColor: 'rgba(99, 102, 241, 0.75)',
           borderColor: 'rgba(99, 102, 241, 1)',
@@ -290,20 +287,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ books, sessions, goal }) =
           <div className="flex-between">
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '18px', fontWeight: 600 }}>
               <Award color="var(--success)" size={20} />
-              {new Date().getFullYear()} Okuma Hedefi
+              {currentYear} Okuma Hedefi
             </h3>
             <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-              {completedBooks} / {goal.annualTarget} Kitap
+              {completedThisYear} / {goal.annualTarget} Kitap
             </span>
           </div>
           <div className="goal-progress-bar">
-            <div 
-              className="goal-progress" 
-              style={{ width: `${Math.min(100, (completedBooks / goal.annualTarget) * 100)}%` }} 
+            <div
+              className="goal-progress"
+              style={{ width: `${Math.min(100, (completedThisYear / goal.annualTarget) * 100)}%` }}
             />
           </div>
           <p style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
-            Yıllık hedefinize ulaşmak için %{Math.round((completedBooks / goal.annualTarget) * 100) || 0} tamamladınız. Harika gidiyorsunuz!
+            Yıllık hedefinize ulaşmak için %{Math.round((completedThisYear / goal.annualTarget) * 100) || 0} tamamladınız. Harika gidiyorsunuz!
           </p>
         </div>
 
@@ -398,7 +395,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ books, sessions, goal }) =
       <div className="chart-row">
         <div className="card chart-card">
           <div className="chart-header">
-            <h3 className="chart-title">Aylık Okuma Dağılımı</h3>
+            <h3 className="chart-title">Aylık Okuma Dağılımı ({currentYear})</h3>
           </div>
           <div className="chart-wrapper">
             <Bar data={monthlyChartData} options={chartOptions} />

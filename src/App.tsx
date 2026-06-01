@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { LayoutDashboard, BookOpen, MessageSquare, Import, Settings } from 'lucide-react';
+import { LayoutDashboard, BookOpen, MessageSquare, Import, Settings, X } from 'lucide-react';
 import { Dashboard } from './components/Dashboard';
 import { BookList } from './components/BookList';
 import { HighlightsManager } from './components/HighlightsManager';
@@ -15,13 +15,32 @@ const DEFAULT_GOAL: ReadingGoal = {
 };
 
 export default function App() {
-  const [state, setState] = useState<AppState>({
-    books: [],
-    sessions: [],
-    highlights: [],
-    goal: DEFAULT_GOAL,
-    lastSynced: null,
-    syncSource: null,
+  // Initialize directly from LocalStorage so we avoid a setState-in-effect on mount
+  const [state, setState] = useState<AppState>(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return {
+          books: parsed.books || [],
+          sessions: parsed.sessions || [],
+          highlights: parsed.highlights || [],
+          goal: parsed.goal || DEFAULT_GOAL,
+          lastSynced: parsed.lastSynced || null,
+          syncSource: parsed.syncSource || null,
+        };
+      } catch (e) {
+        console.error('Error loading state from localStorage:', e);
+      }
+    }
+    return {
+      books: [],
+      sessions: [],
+      highlights: [],
+      goal: DEFAULT_GOAL,
+      lastSynced: null,
+      syncSource: null,
+    };
   });
 
   const [activeTab, setActiveTab] = useState<'dashboard' | 'books' | 'highlights' | 'import'>('dashboard');
@@ -31,26 +50,6 @@ export default function App() {
   // Goal edit states
   const [editAnnual, setEditAnnual] = useState(12);
   const [editDaily, setEditDaily] = useState(30);
-
-  // Load from LocalStorage on mount
-  useEffect(() => {
-    const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setState({
-          books: parsed.books || [],
-          sessions: parsed.sessions || [],
-          highlights: parsed.highlights || [],
-          goal: parsed.goal || DEFAULT_GOAL,
-          lastSynced: parsed.lastSynced || null,
-          syncSource: parsed.syncSource || null,
-        });
-      } catch (e) {
-        console.error('Error loading state from localStorage:', e);
-      }
-    }
-  }, []);
 
   // Save to LocalStorage on state changes
   useEffect(() => {
@@ -583,7 +582,7 @@ export default function App() {
           <div className="modal-content card" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Hedefleri Düzenle</h2>
-              <button className="close-btn" onClick={() => setShowGoalModal(false)}>Cancel</button>
+              <button className="close-btn" aria-label="Kapat" onClick={() => setShowGoalModal(false)}><X size={20} /></button>
             </div>
             
             <form onSubmit={handleSaveGoal} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Book } from '../types';
-import { Star } from 'lucide-react';
+import { Star, X } from 'lucide-react';
 
 interface ManualLoggerProps {
   onAddBook: (book: Book) => void;
@@ -81,7 +81,7 @@ export const ManualLogger: React.FC<ManualLoggerProps> = ({ onAddBook, onClose }
       <div className="modal-content card" onClick={e => e.stopPropagation()}>
         <div className="modal-header">
           <h2>Yeni Kitap Ekle</h2>
-          <button className="close-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="close-btn" aria-label="Kapat" onClick={onClose}><X size={20} /></button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
@@ -150,7 +150,7 @@ export const ManualLogger: React.FC<ManualLoggerProps> = ({ onAddBook, onClose }
                 id="status"
                 className="form-control select-input"
                 value={status}
-                onChange={e => setStatus(e.target.value as any)}
+                onChange={e => setStatus(e.target.value as Book['status'])}
                 style={{ width: '100%' }}
               >
                 <option value="reading">Okunuyor</option>

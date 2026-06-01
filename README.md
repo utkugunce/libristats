@@ -1,73 +1,84 @@
-# React + TypeScript + Vite
+# 📚 LibriStats
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**E-okuyucu istatistik ve kitap takip uygulaması.** Kobo ve Xteink (CrossPoint) cihazlarınızdaki okuma verilerini içeri aktarıp; okuma sürelerinizi, serilerinizi, alıntılarınızı ve hedeflerinizi tek bir panoda analiz edin.
 
-Currently, two official plugins are available:
+> 🔒 **Gizlilik önce:** Tüm verileriniz tamamen tarayıcınızda, `localStorage` içinde işlenir ve saklanır. Hiçbir veri sunucuya gönderilmez.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## ✨ Özellikler
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **İstatistik panosu** — toplam kitap, okuma süresi, okunan sayfa ve güncel okuma serisi (streak) gibi KPI'lar.
+- **Okuma takvimi** — GitHub tarzı, son 1 yılın günlük okuma yoğunluğu ısı haritası.
+- **Grafikler** — yıla göre aylık okuma dağılımı ve cihaz/format dağılımı.
+- **Hedefler** — yıllık kitap ve günlük dakika hedefi belirleme ve takibi.
+- **Kitaplığım** — arama, durum/format filtreleme, sıralama, puanlama, ilerleme güncelleme ve hızlı okuma günlüğü.
+- **Alıntılar & Notlar** — Kobo'dan içeri aktarılan satır başları; kitap bazında veya toplu olarak Markdown dışa aktarma.
+- **İçe/dışa aktarma** — Kobo `KoboReader.sqlite`, Xteink `.crosspoint` ZIP ve JSON yedekle/geri yükle desteği.
+- **Demo verisi** — uygulamayı tek tıkla örnek verilerle deneyin.
 
-## Expanding the ESLint configuration
+## 🔌 Desteklenen Cihazlar
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Cihaz | Kaynak dosya | Nasıl elde edilir |
+| --- | --- | --- |
+| **Kobo** | `KoboReader.sqlite` | Cihazı USB ile bağlayın; gizli `.kobo` klasöründeki dosyayı yükleyin. Kitaplar, okuma süreleri ve alıntılar aktarılır. |
+| **Xteink / CrossPoint** | `.crosspoint` klasörü (ZIP) | SD kart kökündeki gizli `.crosspoint` klasörünü ZIP'leyip yükleyin. Kitaplar ve okuma istatistikleri aktarılır. |
+| **Manuel** | — | Fiziksel veya diğer formatlardaki kitapları "Kitaplarım" bölümünden elle ekleyin. |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+> Kobo veritabanı, bundle boyutunu küçük tutmak için CDN'den yüklenen [`sql.js`](https://sql.js.org/) ile tarayıcıda ayrıştırılır.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 🛠️ Teknolojiler
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- [Vite](https://vite.dev/) (derleme & geliştirme sunucusu)
+- [Chart.js](https://www.chartjs.org/) + [react-chartjs-2](https://react-chartjs-2.js.org/) (grafikler)
+- [sql.js](https://sql.js.org/) (Kobo SQLite ayrıştırma) · [JSZip](https://stuk.github.io/jszip/) (Xteink ZIP)
+- [lucide-react](https://lucide.dev/) (ikonlar)
+
+## 🚀 Başlarken
+
+Gereksinim: Node.js 18+ ve npm.
+
+```bash
+# Bağımlılıkları kur
+npm install
+
+# Geliştirme sunucusunu başlat (http://localhost:5173)
+npm run dev
+
+# Üretim için derle
+npm run build
+
+# Derlenmiş çıktıyı önizle
+npm run preview
+
+# Lint
+npm run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## 📂 Proje Yapısı
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
 ```
+src/
+├── components/
+│   ├── Dashboard.tsx        # KPI'lar, ısı haritası, grafikler, hedefler
+│   ├── BookList.tsx         # Kitaplık: filtre, sıralama, detay & günlük
+│   ├── HighlightsManager.tsx# Alıntılar ve Markdown dışa aktarma
+│   ├── DataImporter.tsx     # Kobo / Xteink / yedek içe-dışa aktarma
+│   └── ManualLogger.tsx     # Manuel kitap ekleme formu
+├── utils/
+│   ├── koboParser.ts        # KoboReader.sqlite ayrıştırıcı (sql.js)
+│   └── xteinkParser.ts      # .crosspoint ikili dosya ayrıştırıcı (JSZip)
+├── types/index.ts           # Book, Session, Highlight, ReadingGoal, AppState
+├── App.tsx                  # Uygulama kabuğu, durum yönetimi, localStorage
+└── main.tsx                 # Giriş noktası
+```
+
+## 🔐 Gizlilik
+
+LibriStats bir sunucuya veri göndermez. İçeri aktardığınız tüm kitaplar, okuma kayıtları ve notlar yalnızca tarayıcınızın `localStorage` alanında tutulur. Verilerinizi istediğiniz zaman JSON olarak yedekleyebilir veya "Verileri Sıfırla" ile tamamen silebilirsiniz.
+
+## 📝 Notlar
+
+- Kobo ve Xteink yalnızca toplam okuma süresi tuttuğundan, ısı haritasındaki günlük seanslar bu toplamdan **yeniden üretilir** (tahminîdir); manuel eklenen seanslar gerçek tarihlidir.
+- Kobo, yeniden akan (reflowable) EPUB'larda her zaman sayfa sayısı tutmaz; bu durumda sayfa sayısı için varsayılan bir değer kullanılır.
