@@ -1,7 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { BookOpen, FolderArchive, FileCode, CheckCircle, AlertCircle, Database } from 'lucide-react';
-import { parseKoboDatabase } from '../utils/koboParser';
-import { parseXteinkZip } from '../utils/xteinkParser';
 import type { Book, Session, Highlight } from '../types';
 
 interface DataImporterProps {
@@ -43,6 +41,8 @@ export const DataImporter: React.FC<DataImporterProps> = ({
 
     try {
       const arrayBuffer = await file.arrayBuffer();
+      // Loaded on demand so sql.js parsing code stays out of the initial bundle
+      const { parseKoboDatabase } = await import('../utils/koboParser');
       const parsed = await parseKoboDatabase(arrayBuffer);
       
       onDataLoaded({
@@ -70,6 +70,8 @@ export const DataImporter: React.FC<DataImporterProps> = ({
     setSuccess(null);
 
     try {
+      // Loaded on demand so JSZip stays out of the initial bundle
+      const { parseXteinkZip } = await import('../utils/xteinkParser');
       const parsed = await parseXteinkZip(file);
       onDataLoaded({
         books: parsed.books,

@@ -1,11 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { LayoutDashboard, BookOpen, MessageSquare, Import, Settings, X } from 'lucide-react';
-import { Dashboard } from './components/Dashboard';
-import { BookList } from './components/BookList';
-import { HighlightsManager } from './components/HighlightsManager';
-import { DataImporter } from './components/DataImporter';
-import { ManualLogger } from './components/ManualLogger';
 import type { Book, Session, Highlight, ReadingGoal, AppState } from './types';
+
+// Lazy-load views so heavy deps (chart.js, jszip) stay out of the initial bundle
+const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const BookList = lazy(() => import('./components/BookList').then(m => ({ default: m.BookList })));
+const HighlightsManager = lazy(() => import('./components/HighlightsManager').then(m => ({ default: m.HighlightsManager })));
+const DataImporter = lazy(() => import('./components/DataImporter').then(m => ({ default: m.DataImporter })));
+const ManualLogger = lazy(() => import('./components/ManualLogger').then(m => ({ default: m.ManualLogger })));
+
+const SuspenseFallback = (
+  <div className="card" style={{ padding: '60px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+    Yükleniyor…
+  </div>
+);
 
 const LOCAL_STORAGE_KEY = 'libristats_app_state';
 
@@ -493,6 +501,7 @@ export default function App() {
       {/* Main viewport panels */}
       <div className="main-content">
         {/* Active tab routing */}
+        <Suspense fallback={SuspenseFallback}>
         {activeTab === 'dashboard' && (
           <>
             <div className="view-header">
@@ -566,14 +575,17 @@ export default function App() {
             />
           </>
         )}
+        </Suspense>
       </div>
 
       {/* Manual Logger Modal */}
       {showManualLogger && (
-        <ManualLogger
-          onAddBook={handleAddBook}
-          onClose={() => setShowManualLogger(false)}
-        />
+        <Suspense fallback={null}>
+          <ManualLogger
+            onAddBook={handleAddBook}
+            onClose={() => setShowManualLogger(false)}
+          />
+        </Suspense>
       )}
 
       {/* Goal Edit Modal */}
